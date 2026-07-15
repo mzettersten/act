@@ -375,6 +375,11 @@ confint(m, method="Wald")
 model_estimates_exp1_main <- m %>%
   tidy(effects="fixed") 
 
+#odds ratio
+model_estimates_exp1_main_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+
+
 ```
 
 To test for differences in word learning across condition, we fit a logistic mixed-effects model predicting participants’ trial-by-trial accuracy from condition (dummy coded), experiment block (centered), and their interaction. The maximally converging random-effects structure included random intercepts for participants, items, and yoked pairings (i.e., observations from participants who were yoked together were treated as non-independent). There was no significant difference between word learning accuracy in the Active (M = `r exp1_test_summarized %>% filter(condition=="active") %>% pull(avg_accuracy) %>% round(.,3)*100`%, 95% CI [`r exp1_test_summarized %>% filter(condition=="active") %>% pull(avg_accuracy_lower_ci) %>% round(.,3)*100`%, `r exp1_test_summarized %>% filter(condition=="active") %>% pull(avg_accuracy_upper_ci) %>% round(.,3)*100`%]) and the Yoked Passive condition (M = `r exp1_test_summarized %>% filter(condition=="passive") %>% pull(avg_accuracy) %>% round(.,3)*100`%, 95% CI [`r exp1_test_summarized %>% filter(condition=="passive") %>% pull(avg_accuracy_lower_ci) %>% round(.,3)*100`%, `r exp1_test_summarized %>% filter(condition=="passive") %>% pull(avg_accuracy_upper_ci) %>% round(.,3)*100`%]), b = `r model_estimates_exp1_main %>% filter(term=="condition_c") %>% pull(estimate) %>% round(.,2)`, z = `r model_estimates_exp1_main %>% filter(term=="condition_c") %>% pull(statistic) %>% round(.,2)`, p = `r model_estimates_exp1_main %>% filter(term=="condition_c") %>% pull(p.value) %>% round(.,2)`. We also found no significant condition by block interaction, b = `r model_estimates_exp1_main %>% filter(term=="condition_c:stim_set_c") %>% pull(estimate) %>% round(.,2)`, z = `r model_estimates_exp1_main %>% filter(term=="condition_c:stim_set_c") %>% pull(statistic) %>% round(.,2)`, p = `r model_estimates_exp1_main %>% filter(term=="condition_c:stim_set_c") %>% pull(p.value) %>% round(.,2)`.
@@ -473,6 +478,10 @@ confint(m, method="Wald")[4:7,]
 
 model_estimates_exp1_age_interaction <- m %>%
   tidy(effects="fixed")
+
+model_estimates_exp1_age_interaction_or <- m %>%
+  tidy(effects="fixed", exponentiate = TRUE, conf.int=TRUE)
+model_estimates_exp1_age_interaction_or
 ```
 
 To test for possible differences in the effect of active learning across age, we fit a logistic mixed-effects model predicting participants’ trial-by-trial accuracy from condition (dummy coded), age (centered), and their interaction. We included random intercepts for participants, items and for yoked pairings (i.e., observations from participants who were yoked together were treated as non-independent). We found no evidence for an interaction between age and condition (p = `r model_estimates_exp1_age_interaction %>% filter(term=="condition_c:age_c") %>% pull(p.value) %>% round(.,2)`).
@@ -540,6 +549,9 @@ confint(m, method="Wald")[6:13,]
 
 model_estimates_exp1_three_way <- m %>%
   tidy(effects="fixed")
+model_estimates_exp1_three_way_or <- m %>%
+  tidy(effects="fixed", exponentiate = TRUE, conf.int=TRUE)
+model_estimates_exp1_three_way_or
 ```
 
 To explore whether the effect of condition depended on age, we fit a logistic mixed-effects model predicting the likelihood of making a correct choice from the three-way interaction between condition (centered; Active = 0.5; Passive = -0.5), block (unit centered), age (mean-centered), and all lower-order effects. The model included random intercepts for participant, target image, and yoked participant id, as well as a by-participant random slope for block.
@@ -604,7 +616,8 @@ expS1_summarize_choice_type %>%
 ```{r}
 #plot
 expS1_sampling_choices_plot <- ggplot(expS1_summarize_choice_type,aes(choice_kind,choice_num, color=choice_kind, fill=choice_kind))+
-  geom_bar(stat="identity",size=2,alpha=0.05)+
+  geom_hline(yintercept = 1.5,linetype="dashed")+
+  geom_bar(stat="identity",linewidth=2,alpha=0.05)+
   geom_errorbar(aes(ymin=lower_ci,ymax=upper_ci),color="black",width=0.1)+
   theme_classic()+
   scale_x_discrete(labels=c("5 Exposures","2 Exposures","1 Exposure","0 Exposures"),limits=c("high","medium","low","no"))+
@@ -613,6 +626,7 @@ expS1_sampling_choices_plot <- ggplot(expS1_summarize_choice_type,aes(choice_kin
   scale_fill_viridis(discrete=T)+
   xlab("Exposure Item")+
   ylab("Average Sampling Choice Frequency")+
+  ylim(0,3)+
   theme(axis.title = element_text(size=20),
         axis.text.x  = element_text(size=13),
         axis.text.y=element_text(size=16),
@@ -842,7 +856,7 @@ expS1_sum_choices_block <- expS1_sum_subj_choices_block %>%
 ```{r}
 #plot
 expS1_sampling_pairs <- ggplot(subset(expS1_sum_choices,condition=="active"),aes(low_freq,lower_exposure_choice_prob,color=low_freq,fill=low_freq))+
-  geom_bar(stat="identity",size=2,,alpha=0.05)+
+  geom_bar(stat="identity",linewidth=2,,alpha=0.05)+
   geom_errorbar(aes(ymin=lower_ci,ymax=upper_ci),width=0)+
   theme_classic()+
   scale_x_discrete(labels=c("2","1","0"),limits=c("medium","low","no"))+
@@ -878,7 +892,7 @@ Here, we break down the lower exposure choice proportions by block.
 
 ```{r}
 p1 <- ggplot(subset(expS1_sum_choices_block,condition=="active"&block=="BLOCK 1"),aes(low_freq,lower_exposure_choice_prob,color=highest_freq_f))+
-  geom_bar(stat="identity",size=2,fill="white")+
+  geom_bar(stat="identity",linewidth=2,fill="white")+
   geom_errorbar(aes(ymin=ci.lower,ymax=ci.upper),width=0)+
   theme_classic()+
   scale_x_discrete(labels=c("2 Exposures","1 Exposure","0 Exposures"),limits=c("medium","low","no"))+
@@ -895,7 +909,7 @@ p1 <- ggplot(subset(expS1_sum_choices_block,condition=="active"&block=="BLOCK 1"
         legend.position="none")
 
 p2 <- ggplot(subset(expS1_sum_choices_block,condition=="active"&block=="BLOCK 2"),aes(low_freq,lower_exposure_choice_prob,color=highest_freq_f))+
-  geom_bar(stat="identity",size=2,fill="white")+
+  geom_bar(stat="identity",linewidth=2,fill="white")+
   geom_errorbar(aes(ymin=ci.lower,ymax=ci.upper),width=0)+
   theme_classic()+
   scale_x_discrete(labels=c("2 Exposures","1 Exposure","0 Exposures"),limits=c("medium","low","no"))+
@@ -926,6 +940,10 @@ We also fit a logistic mixed-effects model predicting children’s likelihood of
 m_inf_expS1 <- glmer(is_image1_choice~cur_exp_log_rel_freq_diff12+(1|subject)+(1|available_image1)+(1|available_image2),data=filter(expS1_d,trial_type=="learning"),family=binomial)
 summary(m_inf_expS1)
 confint(m_inf_expS1, method="Wald")[4:5,]
+
+model_estimates_inf_expS1_or <- m_inf_expS1 %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_inf_expS1_or
 ```
 
 ##### Robustness: Interaction with Block
@@ -1176,6 +1194,10 @@ We explored how children’s frequency of exposure during the Exposure Phase and
 m <- glmer(is_right ~(exposure_frequency+choice_num)*stim_set_c+(1|subject)+(1|target_image),data=expS1_test_d_choice_type,family=binomial,glmerControl(optimizer="bobyqa"))
 summary(m)
 confint(m, method="Wald")
+
+model_estimates_expS1_freq_or <- m %>%
+  tidy(effects="fixed",exponentiate = TRUE, conf.int=TRUE)
+model_estimates_expS1_freq_or
 ```
 
 #### Plot
@@ -1211,6 +1233,10 @@ Model results centered on Block 1:
 m <- glmer(is_right ~(exposure_frequency+choice_num)*stim_set_1+(1|subject)+(1|target_image),data=expS1_test_d_choice_type,family=binomial)
 summary(m)
 confint(m, method="Wald")
+
+model_estimates_expS1_freq_block1_or <- m %>%
+  tidy(effects="fixed",exponentiate = TRUE, conf.int=TRUE)
+model_estimates_expS1_freq_block1_or
 ```
 
 Model results centered on Block 2:
@@ -1263,6 +1289,139 @@ confint(m, method="Wald")
 exp2_d <- d_post_exclusion %>%
   filter(experiment=="exp2")
 ```
+
+## Experiment Descriptives {.tabset}
+
+### Durations and RTs
+
+Here, we capture some general timing/ rt properties of the experiment.
+
+First, we look at overall average duration of the experiment by block (first vs. second half.
+
+```{r}
+#kind of complicated code here to grab the end of each previous block as the beginning of Block 1/ 2
+block_begin_index_exp2 <- exp2_d %>%
+  filter(!is.na(trial_type)) %>%
+  group_by(subject, condition, stim_set) %>%
+  summarize(
+    begin_trial_index = trial_index[trial_type == "show-exposure"] - 1
+  )
+
+block_begin_times_exp2 <- block_begin_index_exp2 %>%
+  left_join(exp2_d %>% select(subject, trial_index,time_elapsed), by = c("subject", "begin_trial_index" = "trial_index")) %>%
+  rename(begin_time = time_elapsed)
+
+summarize_time_exp2 <- exp2_d %>% 
+  left_join(block_begin_times_exp2) %>%
+  group_by(subject, condition,stim_set,begin_trial_index,begin_time) %>%
+  filter(!is.na(trial_type)) %>%
+  summarize(
+    begin_time = begin_time[1],
+    end_time = max(time_elapsed),
+    total_time = end_time-begin_time,
+    total_time_m = total_time/1000/60
+  )
+
+overall_time_exp2_by_block <- summarize_time_exp2 %>%
+  group_by(stim_set) %>%
+  summarize(
+    N=n(),
+    avg_time_m = mean(total_time_m),
+    sd_time_m = sd(total_time_m),
+    ci_time_m = qt(0.975, N-1)*sd_time_m/sqrt(N),
+    lower_ci_time_m = avg_time_m - ci_time_m,
+    upper_ci_time_m = avg_time_m + ci_time_m
+  )
+
+overall_time_exp2_by_block %>%
+  kable()
+
+t.test(
+  summarize_time_exp2$total_time_m[summarize_time_exp2$stim_set==1],
+  summarize_time_exp2$total_time_m[summarize_time_exp2$stim_set==2],
+  paired=T
+)
+```
+
+Next we look at reaction times by block.
+
+```{r}
+reaction_times_by_block_exp2 <- exp2_d %>%
+  filter(trial_type %in% c("exposure","learning","test")&!is.na(trial_type)) %>%
+  group_by(subject, condition,stim_set,trial_type) %>%
+  summarize(
+    avg_rt = mean(rt),
+    median_rt = median(rt),
+    avg_correct_rt = mean(rt[is_right==1]),
+    median_correct_rt = median(rt[is_right==1])
+  )
+
+overall_reaction_times_by_block_exp2 <- reaction_times_by_block_exp2 %>%
+  group_by(stim_set, trial_type) %>%
+  summarize(
+    N=n(),
+    mean_rt = mean(avg_rt),
+    sd_rt = sd(avg_rt),
+    ci_rt = qt(0.975, N-1)*sd_rt/sqrt(N),
+    lower_ci_rt = mean_rt - ci_rt,
+    upper_ci_rt =mean_rt + ci_rt
+  )
+
+overall_reaction_times_by_block_exp2 %>%
+  kable()
+
+#exposure
+t.test(
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "exposure" &reaction_times_by_block_exp2$stim_set==1],
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "exposure" & reaction_times_by_block_exp2$stim_set==2],
+  paired=T
+  ) 
+
+#sampling
+t.test(
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "learning" &reaction_times_by_block_exp2$stim_set==1],
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "learning" & reaction_times_by_block_exp2$stim_set==2],
+  paired=T
+  )
+
+#test
+t.test(
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "test" &reaction_times_by_block_exp2$stim_set==1],
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "test" & reaction_times_by_block_exp2$stim_set==2],
+  paired=T
+  )
+
+ggplot(filter(exp2_d,trial_type=="test"),aes(trial_num,rt,color=condition))+
+  #geom_point()+
+  geom_smooth()
+```
+
+### Fatigue/ Distraction by Block
+
+One possibility we consider in evaluating the data is whether children were more likely to become fatigued/bored by the second block. Here, we tabulate experimenter notes that reference children getting bored in the first vs. second half (overarching statements about boredom/ inattentiveness that cannot be tied to specific blocks are omitted)
+
+```{r}
+#read in meta data file
+act_distraction_notes <- read_csv(here::here(read_path,"act_distraction_notes.csv"))
+
+#join
+exp2_d <- exp2_d %>%
+  left_join(act_distraction_notes)
+
+#tabulate
+distracted_table <- exp2_d %>%
+  distinct(subject, condition,notes,fatigue_distraction_first_block,fatigue_distraction_second_block) %>%
+  summarize(
+    N=n(),
+    total_fatigue_distraction_first_block = sum(fatigue_distraction_first_block ,na.rm=T),
+    percent_fatigure_distraction_first_block = total_fatigue_distraction_first_block/N,
+    total_fatigue_distraction_second_block = sum(fatigue_distraction_second_block ,na.rm=T),
+    percent_fatigure_distraction_second_block = total_fatigue_distraction_second_block/N)
+distracted_table %>%
+  kable()
+
+```
+
 
 ## Sampling Phase {.tabset}
 
@@ -1384,7 +1543,8 @@ exp2_summarize_choice_type %>%
 #relevel choice kind
 exp2_summarize_choice_type$choice_kind <- factor(exp2_summarize_choice_type$choice_kind,levels = c("high","medium","low","no"))
 exp2_sampling_choices_plot <- ggplot(exp2_summarize_choice_type,aes(choice_kind,choice_num, color=choice_kind, fill=choice_kind))+
-  geom_bar(stat="identity",size=2,alpha=0.05)+
+  geom_hline(yintercept=1.5, linetype="dashed")+
+  geom_bar(stat="identity",linewidth=2,alpha=0.05)+
   geom_errorbar(aes(ymin=lower_ci,ymax=upper_ci),color="black",width=0.1)+
   theme_classic()+
   scale_x_discrete(labels=c("5 Exposures","2 Exposures","1 Exposure","0 Exposures"),limits=c("high","medium","low","no"))+
@@ -1393,6 +1553,7 @@ exp2_sampling_choices_plot <- ggplot(exp2_summarize_choice_type,aes(choice_kind,
   scale_fill_viridis(discrete=T)+
   xlab("Exposure Item")+
   ylab("Average Sampling Choice Frequency")+
+  ylim(0,3)+
   theme(axis.title = element_text(size=20),
         axis.text.x  = element_text(size=13),
         axis.text.y=element_text(size=16),
@@ -1647,7 +1808,7 @@ exp2_sum_choices_block <- exp2_sum_subj_choices_block %>%
 ```{r}
 #plot
 exp2_sampling_pairs <- ggplot(subset(exp2_sum_choices,condition=="active"),aes(low_freq,lower_exposure_choice_prob,color=low_freq,fill=low_freq))+
-  geom_bar(stat="identity",size=2,,alpha=0.05)+
+  geom_bar(stat="identity",linewidth=2,,alpha=0.05)+
   geom_errorbar(aes(ymin=lower_ci,ymax=upper_ci),width=0)+
   theme_classic()+
   scale_x_discrete(labels=c("2","1","0"),limits=c("medium","low","no"))+
@@ -1680,7 +1841,7 @@ ggsave(here(figure_path,"exp2_sampling_all.png"),width=11,height=7,bg="white")
 
 ```{r}
 p1 <- ggplot(subset(exp2_sum_choices_block,condition=="active"&block=="BLOCK 1"),aes(low_freq,lower_exposure_choice_prob,color=low_freq,fill=low_freq))+
-  geom_bar(stat="identity",size=2,fill="white")+
+  geom_bar(stat="identity",linewidth=2,fill="white")+
   geom_errorbar(aes(ymin=ci.lower,ymax=ci.upper),width=0)+
   theme_classic()+
   scale_x_discrete(labels=c("2 Exposures","1 Exposure","0 Exposures"),limits=c("medium","low","no"))+
@@ -1700,7 +1861,7 @@ p1 <- ggplot(subset(exp2_sum_choices_block,condition=="active"&block=="BLOCK 1")
         legend.position="none")
 
 p2 <- ggplot(subset(exp2_sum_choices_block,condition=="active"&block=="BLOCK 2"),aes(low_freq,lower_exposure_choice_prob,color=low_freq,fill=low_freq))+
-  geom_bar(stat="identity",size=2,fill="white")+
+  geom_bar(stat="identity",linewidth=2,fill="white")+
   geom_errorbar(aes(ymin=ci.lower,ymax=ci.upper),width=0)+
   theme_classic()+
   scale_x_discrete(labels=c("2 Exposures","1 Exposure","0 Exposures"),limits=c("medium","low","no"))+
@@ -1734,6 +1895,10 @@ To test whether children were sensitive to differences in informativeness betwee
 m_inf_exp2 <- glmer(is_image1_choice~cur_exp_log_rel_freq_diff12+(1|subject)+(1|available_image1)+(1|available_image2),data=filter(exp2_d,condition=="active" &trial_type=="learning"),family=binomial)
 summary(m_inf_exp2)
 confint(m_inf_exp2, method="Wald")[4:5,]
+
+model_estimates_inf_exp2_or <- m_inf_exp2 %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_inf_exp2_or
 ```
 
 Next, we conducted a series of robustness analyses to assess the sensitivity of the results.
@@ -1767,9 +1932,13 @@ confint(m, method="Wald")[4:5,]
 Consistent with the age effect found for sampling lower exposure frequency items, there was a significant interaction with age.
 
 ```{r}
-m <- glmer(is_image1_choice~cur_exp_log_rel_freq_diff12*age_c+(1|subject)+(1|available_image1)+(1|available_image2),data=filter(exp2_d,condition=="active"&trial_type=="learning"),glmerControl(optimizer="bobyqa"),family=binomial)
-summary(m)
-confint(m, method="Wald")[4:7,]
+m_inf_age_exp2 <- glmer(is_image1_choice~cur_exp_log_rel_freq_diff12*age_c+(1|subject)+(1|available_image1)+(1|available_image2),data=filter(exp2_d,condition=="active"&trial_type=="learning"),glmerControl(optimizer="bobyqa"),family=binomial)
+summary(m_inf_age_exp2)
+confint(m_inf_age_exp2, method="Wald")[4:7,]
+
+model_estimates_inf_age_exp2_or <- m_inf_age_exp2 %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_inf_age_exp2_or
 ```
 
 However, each age group showed a significant effect of informativeness when considered alone, suggesting that children sampled more informative object-label associations across the full age range, with the sampling choices of older children showing a stronger effect of informativeness.
@@ -1780,6 +1949,9 @@ However, each age group showed a significant effect of informativeness when cons
 m <- glmer(is_image1_choice~cur_exp_log_rel_freq_diff12+(1|subject)+(1|available_image1)+(1|available_image2),data=filter(exp2_d,condition=="active"&trial_type=="learning"&age_group=="three-year-olds"),glmerControl(optimizer="bobyqa"),family=binomial)
 summary(m)
 confint(m, method="Wald")[4:5,]
+model_estimates_inf_age3_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_inf_age3_exp2_or
 ```
 
 ###### 4-year-olds
@@ -1788,6 +1960,9 @@ confint(m, method="Wald")[4:5,]
 m <- glmer(is_image1_choice~cur_exp_log_rel_freq_diff12+(1|subject)+(1|available_image1)+(1|available_image2),data=filter(exp2_d,condition=="active"&trial_type=="learning"&age_group=="four-year-olds"),glmerControl(optimizer="bobyqa"),family=binomial)
 summary(m)
 confint(m, method="Wald")[4:5,]
+model_estimates_inf_age4_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_inf_age4_exp2_or
 ```
 
 ###### 5-year-olds
@@ -1796,6 +1971,9 @@ confint(m, method="Wald")[4:5,]
 m <- glmer(is_image1_choice~cur_exp_log_rel_freq_diff12+(1|subject)+(1|available_image1)+(1|available_image2),data=filter(exp2_d,condition=="active"&trial_type=="learning"&age_group=="five-year-olds"),glmerControl(optimizer="bobyqa"),family=binomial)
 summary(m)
 confint(m, method="Wald")[4:5,]
+model_estimates_inf_age5_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_inf_age5_exp2_or
 ```
 
 #### Plot
@@ -1845,7 +2023,10 @@ exp2_test_subj <- exp2_d %>%
   filter(trial_type=="test") %>%
   group_by(subject,condition,stim_set) %>%
   summarize(
-    mean_accuracy = mean(is_right,na.rm=TRUE)
+    mean_accuracy = mean(is_right,na.rm=TRUE),
+    mean_rt = mean(rt[is_right==1],na.rm=TRUE),
+    median_rt = median(rt[is_right==1],na.rm=TRUE),
+    mean_rt_all=mean(rt)
   ) %>%
   mutate(block = ifelse(stim_set==1,"BLOCK 1","BLOCK 2"))
 
@@ -1888,8 +2069,34 @@ We found a significant condition by experiment block interaction. To investigate
 m <- glmer(is_right~condition*stim_set1+(1|subject)+(1|target_image)+(1|yoked_id), subset(exp2_d, trial_type=="test"),family="binomial")
 summary(m)
 Anova(m,type="III")
-confint(m, method="Wald")
+confint(m, method="Wald") 
 ```
+
+Re-fitting the model with the direction of condition reversed, for easier interpretation/description (just reversing the sign).
+
+```{r}
+exp2_d <- exp2_d %>%
+  mutate(
+    condition_1_rev = case_when(
+      condition=="active" ~ 0,
+      condition == "passive" ~ -1,
+      TRUE ~ 0),
+    condition_2_rev = case_when(
+      condition=="active" ~ 0,
+      condition == "passive_mismatched" ~ -1,
+      TRUE ~ 0)
+    )
+
+m <- glmer(is_right~(condition_1_rev+condition_2_rev)*stim_set1+(1|subject)+(1|target_image)+(1|yoked_id), subset(exp2_d, trial_type=="test"),family="binomial")
+summary(m)
+Anova(m,type="III")
+confint(m, method="Wald")
+
+model_estimates_test_block1_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_test_block1_exp2_or
+```
+
 
 #### Block 2
 
@@ -1898,12 +2105,26 @@ exp2_d <- exp2_d %>%
   mutate(
     stim_set2 = ifelse(stim_set==1,-1,0)
   )
-#remove yoked id due to non-convergence
-m <- glmer(is_right~condition*stim_set2+(1|subject)+(1|target_image), subset(exp2_d, trial_type=="test"),family="binomial")
+
+m <- glmer(is_right~condition*stim_set2+(1|subject)+(1|target_image)+(1|yoked_id), subset(exp2_d, trial_type=="test"),family="binomial")
 summary(m)
 Anova(m,type="III")
 confint(m, method="Wald")
 ```
+
+Re-fitting the model with the direction of condition reversed, for easier interpretation/description (just reversing the sign).
+
+```{r}
+m <- glmer(is_right~(condition_1_rev+condition_2_rev)*stim_set2+(1|subject)+(1|target_image)+(1|yoked_id), subset(exp2_d, trial_type=="test"),family="binomial")
+summary(m)
+Anova(m,type="III")
+confint(m, method="Wald")
+
+model_estimates_test_block2_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_test_block2_exp2_or
+```
+
 
 ### Three-way interaction with age
 
@@ -1947,11 +2168,10 @@ exp2_test_summarized_block_age_group %>%
 
 ```{r}
 ggplot(exp2_test_summarized_block_age_group,aes(condition,avg_accuracy,color=condition,fill=condition))+
-  geom_half_violin(data= exp2_test_subj,aes(y=mean_accuracy),position = position_nudge(x = -.1, y = 0), width=0.8,adjust=1.5,trim = T, alpha = .8,color=NA,side="l")+
+  geom_half_violin(data= exp2_test_subj_block_age_group,aes(y=mean_accuracy),position = position_nudge(x = -.1, y = 0), width=0.8,adjust=1.5,trim = T, alpha = .8,color=NA,side="l")+
   geom_point(stat="identity",size=4,position = position_nudge(x = .2, y = 0))+
   geom_errorbar(aes(ymin=avg_accuracy_lower_ci,ymax=avg_accuracy_upper_ci),width=0,position = position_nudge(x = .2, y = 0))+
-  geom_jitter(data= exp2_test_subj,aes(y=mean_accuracy),size=2,width=0.05,height=0.025,alpha=0.4,stroke=NA)+
-  #geom_beeswarm(data= exp2_test_subj,aes(y=mean_accuracy),cex=0.5,alpha=0.5)+
+  geom_jitter(data= exp2_test_subj_block_age_group,aes(y=mean_accuracy),size=2,width=0.05,height=0.025,alpha=0.4,stroke=NA)+
   theme_cowplot()+
   theme(legend.position="none")+
   geom_hline(yintercept=0.5,linetype="dashed")+
@@ -2040,6 +2260,10 @@ First, we asked whether the combined frequency of children’s exposure to each 
 m <- glmer(is_right ~total_frequency*stim_set_c+(1|subject)+(1|target_image)+(1|yoked_id),data=exp2_test_d_choice_type,family=binomial)
 summary(m)
 confint(m, method="Wald")
+
+model_estimates_total_frequency_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_total_frequency_exp2_or
 ```
 
 Below is a quick plot visualizing this effect.
@@ -2065,6 +2289,9 @@ Results for the logistic mixed-effects model, recentered on Block 1 to estimate 
 m <- glmer(is_right ~total_frequency*stim_set1+(1|subject)+(1|target_image)+(1|yoked_id),data=exp2_test_d_choice_type,family=binomial)
 summary(m)
 confint(m, method="Wald")
+model_estimates_total_frequency_block1_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_total_frequency_block1_exp2_or
 ```
 
 ##### Block 2
@@ -2076,6 +2303,9 @@ Results for the logistic mixed-effects model, recentered on Block 2 to estimate 
 m <- glmer(is_right ~total_frequency*stim_set2+(1|subject)+(1|target_image)+(1|yoked_id),data=exp2_test_d_choice_type,family=binomial)
 summary(m)
 confint(m, method="Wald")
+model_estimates_total_frequency_block2_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_total_frequency_block2_exp2_or
 ```
 
 #### Exposure and Sampling Frequency and its Relationship to Test
@@ -2089,6 +2319,10 @@ m <- glmer(is_right ~(exposure_frequency+choice_num)*stim_set_c+(1|subject)+(1|t
 summary(m)
 confint(m, method="Wald")
 #vif(m) #use this command to double-check variance inflation
+
+model_estimates_frequencies_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_frequencies_exp2_or
 ```
 
 Below are two quick plots visualizing these effects.
@@ -2118,6 +2352,10 @@ m <- glmer(is_right ~exposure_frequency+choice_num+(1|subject)+(1|target_image),
 summary(m)
 confint(m, method="Wald")
 
+model_estimates_frequencies_active_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_frequencies_active_exp2_or
+
 coefs_active <- data.frame(
   condition="Active",
   N=summary(m)$ngrps[1],
@@ -2132,6 +2370,10 @@ m <- glmer(is_right ~exposure_frequency+choice_num+(1|subject)+(1|target_image),
 summary(m)
 confint(m, method="Wald")
 
+model_estimates_frequencies_passive_mis_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_frequencies_passive_mis_exp2_or
+
 coefs_passive_mis <- data.frame(
   condition="Yoked Passive\nMismatch",
   N=summary(m)$ngrps[1],
@@ -2145,6 +2387,10 @@ coefs_passive_mis <- data.frame(
 m <- glmer(is_right ~exposure_frequency+choice_num+(1|subject)+(1|target_image),data=filter(exp2_test_d_choice_type,stim_set==1 & condition=="passive"),family=binomial)
 summary(m)
 confint(m, method="Wald")
+
+model_estimates_frequencies_passive_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_frequencies_passive_exp2_or
 
 coefs_passive <- data.frame(
   condition="Yoked Passive",
@@ -2206,6 +2452,10 @@ To investigate this question, we fit a logistic mixed-effects model predicting t
 m <- glmer(is_right ~exposure_difference*stim_set_c+(1|subject)+(1|target_image),data=filter(exp2_test_d_choice_type, condition=="passive_mismatched"),family=binomial,glmerControl(optimizer="bobyqa"))
 summary(m)
 confint(m,method="Wald")
+
+model_estimates_exposure_difference_exp2_or <- m %>%
+  tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_exposure_difference_exp2_or
 
 #quick overview plot
 ggplot(filter(exp2_test_d_choice_type,condition=="passive_mismatched"),aes(exposure_difference,is_right))+

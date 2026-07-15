@@ -93,7 +93,11 @@ summarySEwithin <- function(data = NULL, measurevar, betweenvars = NULL, withinv
   
   # Apply correction factor from Morey (2008) for confidence intervals and standard error
   nWithinGroups <- prod(sapply(ndatac[, withinvars, drop = FALSE], nlevels))
-  correctionFactor <- sqrt(nWithinGroups / (nWithinGroups - 1))
+  if (nWithinGroups > 1) {
+    correctionFactor <- sqrt(nWithinGroups / (nWithinGroups - 1)) 
+    } else {
+      correctionFactor <- 1 #no correction if # levels = 1
+    }
   ndatac <- mutate(ndatac,
                    sd = sd * correctionFactor,
                    se = se * correctionFactor,

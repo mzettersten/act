@@ -378,6 +378,7 @@ model_estimates_exp1_main <- m %>%
 #odds ratio
 model_estimates_exp1_main_or <- m %>%
   tidy(effects="fixed",exponentiate=TRUE, conf.int=TRUE) 
+model_estimates_exp1_main_or
 
 
 ```
@@ -470,21 +471,20 @@ ggsave(here(figure_path,"exp1_accuracy_by_block.png"),width=9,height=6,bg = "whi
 exp1_d <- exp1_d %>%
   mutate(age_c = age - mean(age,na.rm=T))
 
-## maximal model does not converge - fitting model with simpler random effects structure below
-#m <- glmer(is_right~condition*stim_set_c+(1+stim_set_c*condition_c|subject)+(1+stim_set_c*condition_c|target_image)+(1+stim_set_c*condition_c|yoked_id), subset(exp1_d, trial_type=="test"),family="binomial")
-m <- glmer(is_right~condition_c*age_c+(1|subject)+(1|target_image)+(1|yoked_id), subset(exp1_d, trial_type=="test"),family="binomial")
+#three-way interaction including age
+m <- glmer(is_right~condition_c*stim_set_c*age_c+(1+stim_set_c|subject)+(1|target_image)+(1|yoked_id), subset(exp1_d, trial_type=="test"),family="binomial")
 summary(m)
-confint(m, method="Wald")[4:7,]
+confint(m, method="Wald")[6:13,]
 
-model_estimates_exp1_age_interaction <- m %>%
+model_estimates_exp1_three_way <- m %>%
   tidy(effects="fixed")
-
-model_estimates_exp1_age_interaction_or <- m %>%
+model_estimates_exp1_three_way_or <- m %>%
   tidy(effects="fixed", exponentiate = TRUE, conf.int=TRUE)
-model_estimates_exp1_age_interaction_or
+model_estimates_exp1_three_way_or
 ```
 
-To test for possible differences in the effect of active learning across age, we fit a logistic mixed-effects model predicting participants’ trial-by-trial accuracy from condition (dummy coded), age (centered), and their interaction. We included random intercepts for participants, items and for yoked pairings (i.e., observations from participants who were yoked together were treated as non-independent). We found no evidence for an interaction between age and condition (p = `r model_estimates_exp1_age_interaction %>% filter(term=="condition_c:age_c") %>% pull(p.value) %>% round(.,2)`).
+To explore whether the effect of condition depended on age, we fit a logistic mixed-effects model predicting the likelihood of making a correct choice from the three-way interaction between condition (centered; Active = 0.5; Passive = -0.5), block (unit centered), age (mean-centered), and all lower-order effects. The model included random intercepts for participant, target image, and yoked participant id, as well as a by-participant random slope for block.
+There was no significant age by condition interaction , p = `r model_estimates_exp1_three_way %>% filter(term=="condition_c:age_c") %>% pull(p.value) %>% round(.,2)`, and there was no evidence of a three-way interaction between condition, age, and block, p = `r model_estimates_exp1_three_way %>% filter(term=="condition_c:stim_set_c:age_c") %>% pull(p.value) %>% round(.,2)`.
 
 Here, we plot the condition effect for each age group.
 
@@ -538,24 +538,6 @@ ggplot(exp1_test_summarized_age_group,aes(condition,avg_accuracy,color=condition
   facet_grid(~age_group_f)
 ggsave(here(figure_path,"exp1_accuracy_by_age_group.png"),width=9,height=6,bg = "white")
 ```
-
-#### Additional robustness check: 3-way interaction between block, age, and condition
-
-```{r}
-#three-way interaction
-m <- glmer(is_right~condition_c*stim_set_c*age_c+(1+stim_set_c|subject)+(1|target_image)+(1|yoked_id), subset(exp1_d, trial_type=="test"),family="binomial")
-summary(m)
-confint(m, method="Wald")[6:13,]
-
-model_estimates_exp1_three_way <- m %>%
-  tidy(effects="fixed")
-model_estimates_exp1_three_way_or <- m %>%
-  tidy(effects="fixed", exponentiate = TRUE, conf.int=TRUE)
-model_estimates_exp1_three_way_or
-```
-
-To explore whether the effect of condition depended on age, we fit a logistic mixed-effects model predicting the likelihood of making a correct choice from the three-way interaction between condition (centered; Active = 0.5; Passive = -0.5), block (unit centered), age (mean-centered), and all lower-order effects. The model included random intercepts for participant, target image, and yoked participant id, as well as a by-participant random slope for block.
-There was no evidence of a three-way interaction between condition, age, and block, p = `r model_estimates_exp1_three_way %>% filter(term=="condition_c:stim_set_c:age_c") %>% pull(p.value) %>% round(.,2)`.
 
 # Experiment S1 {.tabset}
 
@@ -1289,139 +1271,6 @@ confint(m, method="Wald")
 exp2_d <- d_post_exclusion %>%
   filter(experiment=="exp2")
 ```
-
-## Experiment Descriptives {.tabset}
-
-### Durations and RTs
-
-Here, we capture some general timing/ rt properties of the experiment.
-
-First, we look at overall average duration of the experiment by block (first vs. second half.
-
-```{r}
-#kind of complicated code here to grab the end of each previous block as the beginning of Block 1/ 2
-block_begin_index_exp2 <- exp2_d %>%
-  filter(!is.na(trial_type)) %>%
-  group_by(subject, condition, stim_set) %>%
-  summarize(
-    begin_trial_index = trial_index[trial_type == "show-exposure"] - 1
-  )
-
-block_begin_times_exp2 <- block_begin_index_exp2 %>%
-  left_join(exp2_d %>% select(subject, trial_index,time_elapsed), by = c("subject", "begin_trial_index" = "trial_index")) %>%
-  rename(begin_time = time_elapsed)
-
-summarize_time_exp2 <- exp2_d %>% 
-  left_join(block_begin_times_exp2) %>%
-  group_by(subject, condition,stim_set,begin_trial_index,begin_time) %>%
-  filter(!is.na(trial_type)) %>%
-  summarize(
-    begin_time = begin_time[1],
-    end_time = max(time_elapsed),
-    total_time = end_time-begin_time,
-    total_time_m = total_time/1000/60
-  )
-
-overall_time_exp2_by_block <- summarize_time_exp2 %>%
-  group_by(stim_set) %>%
-  summarize(
-    N=n(),
-    avg_time_m = mean(total_time_m),
-    sd_time_m = sd(total_time_m),
-    ci_time_m = qt(0.975, N-1)*sd_time_m/sqrt(N),
-    lower_ci_time_m = avg_time_m - ci_time_m,
-    upper_ci_time_m = avg_time_m + ci_time_m
-  )
-
-overall_time_exp2_by_block %>%
-  kable()
-
-t.test(
-  summarize_time_exp2$total_time_m[summarize_time_exp2$stim_set==1],
-  summarize_time_exp2$total_time_m[summarize_time_exp2$stim_set==2],
-  paired=T
-)
-```
-
-Next we look at reaction times by block.
-
-```{r}
-reaction_times_by_block_exp2 <- exp2_d %>%
-  filter(trial_type %in% c("exposure","learning","test")&!is.na(trial_type)) %>%
-  group_by(subject, condition,stim_set,trial_type) %>%
-  summarize(
-    avg_rt = mean(rt),
-    median_rt = median(rt),
-    avg_correct_rt = mean(rt[is_right==1]),
-    median_correct_rt = median(rt[is_right==1])
-  )
-
-overall_reaction_times_by_block_exp2 <- reaction_times_by_block_exp2 %>%
-  group_by(stim_set, trial_type) %>%
-  summarize(
-    N=n(),
-    mean_rt = mean(avg_rt),
-    sd_rt = sd(avg_rt),
-    ci_rt = qt(0.975, N-1)*sd_rt/sqrt(N),
-    lower_ci_rt = mean_rt - ci_rt,
-    upper_ci_rt =mean_rt + ci_rt
-  )
-
-overall_reaction_times_by_block_exp2 %>%
-  kable()
-
-#exposure
-t.test(
-  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "exposure" &reaction_times_by_block_exp2$stim_set==1],
-  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "exposure" & reaction_times_by_block_exp2$stim_set==2],
-  paired=T
-  ) 
-
-#sampling
-t.test(
-  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "learning" &reaction_times_by_block_exp2$stim_set==1],
-  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "learning" & reaction_times_by_block_exp2$stim_set==2],
-  paired=T
-  )
-
-#test
-t.test(
-  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "test" &reaction_times_by_block_exp2$stim_set==1],
-  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "test" & reaction_times_by_block_exp2$stim_set==2],
-  paired=T
-  )
-
-ggplot(filter(exp2_d,trial_type=="test"),aes(trial_num,rt,color=condition))+
-  #geom_point()+
-  geom_smooth()
-```
-
-### Fatigue/ Distraction by Block
-
-One possibility we consider in evaluating the data is whether children were more likely to become fatigued/bored by the second block. Here, we tabulate experimenter notes that reference children getting bored in the first vs. second half (overarching statements about boredom/ inattentiveness that cannot be tied to specific blocks are omitted)
-
-```{r}
-#read in meta data file
-act_distraction_notes <- read_csv(here::here(read_path,"act_distraction_notes.csv"))
-
-#join
-exp2_d <- exp2_d %>%
-  left_join(act_distraction_notes)
-
-#tabulate
-distracted_table <- exp2_d %>%
-  distinct(subject, condition,notes,fatigue_distraction_first_block,fatigue_distraction_second_block) %>%
-  summarize(
-    N=n(),
-    total_fatigue_distraction_first_block = sum(fatigue_distraction_first_block ,na.rm=T),
-    percent_fatigure_distraction_first_block = total_fatigue_distraction_first_block/N,
-    total_fatigue_distraction_second_block = sum(fatigue_distraction_second_block ,na.rm=T),
-    percent_fatigure_distraction_second_block = total_fatigue_distraction_second_block/N)
-distracted_table %>%
-  kable()
-
-```
-
 
 ## Sampling Phase {.tabset}
 
@@ -2532,6 +2381,138 @@ ggsave(here(figure_path,"active_vs_yoked_passive_accuracy_landscape_exposure_fre
 ```
 
 The x-axis corresponds to the frequency of exposure for a given item and participant in the Active condition. The y-axis corresponds the frequency of exposure for the corresponding item and yoked participant in the Yoked Passive Mismatch condition. The color fill represents the average difference in accuracy between the Active condition and the Yoked Passive Mismatch condition for a given item and yoked pairing. Darker colors represent a greater advantage for performance in the Yoked Passive Mismatch condition, and lighter/ yellower colors represent an advantage for performance in the Active condition. 
+
+## Experiment Descriptives {.tabset}
+
+### Durations and RTs
+
+Here, we capture some general timing/ rt properties of the experiment.
+
+First, we look at overall average duration of the experiment by block (first vs. second half.
+
+```{r}
+#kind of complicated code here to grab the end of each previous block as the beginning of Block 1/ 2
+block_begin_index_exp2 <- exp2_d %>%
+  filter(!is.na(trial_type)) %>%
+  group_by(subject, condition, stim_set) %>%
+  summarize(
+    begin_trial_index = trial_index[trial_type == "show-exposure"] - 1
+  )
+
+block_begin_times_exp2 <- block_begin_index_exp2 %>%
+  left_join(exp2_d %>% select(subject, trial_index,time_elapsed), by = c("subject", "begin_trial_index" = "trial_index")) %>%
+  rename(begin_time = time_elapsed)
+
+summarize_time_exp2 <- exp2_d %>% 
+  left_join(block_begin_times_exp2) %>%
+  group_by(subject, condition,stim_set,begin_trial_index,begin_time) %>%
+  filter(!is.na(trial_type)) %>%
+  summarize(
+    begin_time = begin_time[1],
+    end_time = max(time_elapsed),
+    total_time = end_time-begin_time,
+    total_time_m = total_time/1000/60
+  )
+
+overall_time_exp2_by_block <- summarize_time_exp2 %>%
+  group_by(stim_set) %>%
+  summarize(
+    N=n(),
+    avg_time_m = mean(total_time_m),
+    sd_time_m = sd(total_time_m),
+    ci_time_m = qt(0.975, N-1)*sd_time_m/sqrt(N),
+    lower_ci_time_m = avg_time_m - ci_time_m,
+    upper_ci_time_m = avg_time_m + ci_time_m
+  )
+
+overall_time_exp2_by_block %>%
+  kable()
+
+t.test(
+  summarize_time_exp2$total_time_m[summarize_time_exp2$stim_set==1],
+  summarize_time_exp2$total_time_m[summarize_time_exp2$stim_set==2],
+  paired=T
+)
+```
+
+Next we look at reaction times by block.
+
+```{r}
+reaction_times_by_block_exp2 <- exp2_d %>%
+  filter(trial_type %in% c("exposure","learning","test")&!is.na(trial_type)) %>%
+  group_by(subject, condition,stim_set,trial_type) %>%
+  summarize(
+    avg_rt = mean(rt),
+    median_rt = median(rt),
+    avg_correct_rt = mean(rt[is_right==1]),
+    median_correct_rt = median(rt[is_right==1])
+  )
+
+overall_reaction_times_by_block_exp2 <- reaction_times_by_block_exp2 %>%
+  group_by(stim_set, trial_type) %>%
+  summarize(
+    N=n(),
+    mean_rt = mean(avg_rt),
+    sd_rt = sd(avg_rt),
+    ci_rt = qt(0.975, N-1)*sd_rt/sqrt(N),
+    lower_ci_rt = mean_rt - ci_rt,
+    upper_ci_rt =mean_rt + ci_rt
+  )
+
+overall_reaction_times_by_block_exp2 %>%
+  kable()
+
+#exposure
+t.test(
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "exposure" &reaction_times_by_block_exp2$stim_set==1],
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "exposure" & reaction_times_by_block_exp2$stim_set==2],
+  paired=T
+  ) 
+
+#sampling
+t.test(
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "learning" &reaction_times_by_block_exp2$stim_set==1],
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "learning" & reaction_times_by_block_exp2$stim_set==2],
+  paired=T
+  )
+
+#test
+t.test(
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "test" &reaction_times_by_block_exp2$stim_set==1],
+  reaction_times_by_block_exp2$avg_rt[reaction_times_by_block_exp2$trial_type == "test" & reaction_times_by_block_exp2$stim_set==2],
+  paired=T
+  )
+
+ggplot(filter(exp2_d,trial_type=="test"),aes(trial_num,rt,color=condition))+
+  #geom_point()+
+  geom_smooth()
+```
+
+### Fatigue/ Distraction by Block
+
+One possibility we consider in evaluating the data is whether children were more likely to become fatigued/bored by the second block. Here, we tabulate experimenter notes that reference children getting bored in the first vs. second half (overarching statements about boredom/ inattentiveness that cannot be tied to specific blocks are omitted)
+
+```{r}
+#read in meta data file
+act_distraction_notes <- read_csv(here::here(read_path,"act_distraction_notes.csv"))
+
+#join
+exp2_d <- exp2_d %>%
+  left_join(act_distraction_notes)
+
+#tabulate
+distracted_table <- exp2_d %>%
+  distinct(subject, condition,notes,fatigue_distraction_first_block,fatigue_distraction_second_block) %>%
+  summarize(
+    N=n(),
+    total_fatigue_distraction_first_block = sum(fatigue_distraction_first_block ,na.rm=T),
+    percent_fatigure_distraction_first_block = total_fatigue_distraction_first_block/N,
+    total_fatigue_distraction_second_block = sum(fatigue_distraction_second_block ,na.rm=T),
+    percent_fatigure_distraction_second_block = total_fatigue_distraction_second_block/N)
+distracted_table %>%
+  kable()
+
+```
 
 # Session Info
 
